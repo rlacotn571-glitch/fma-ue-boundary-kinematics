@@ -1,15 +1,14 @@
-"""Additional file 1 (DOCX) for the JNER submission + copy of figures.
+"""Additional file 1 (DOCX) for the JNER submission.
 
-Usage: python -I 19_additional_file.py <results dir> <submission dir> <figures dir>
+Usage: python -I 19_additional_file.py <results dir> <submission dir>
 """
-import shutil
 import sys
 from pathlib import Path
 import pandas as pd
 from docx import Document
 from docx.shared import Pt
 
-res, sub, figs = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+res, sub = Path(sys.argv[1]), Path(sys.argv[2])
 B = pd.read_csv(res / "v5_B_item_auc.csv")
 CI = pd.read_csv(res / "v5_B_item_auc_ci.csv").set_index("item")
 BIN = pd.read_csv(res / "v6_binary_item_auc.csv").set_index("item")
@@ -79,6 +78,7 @@ changes = [
     ("9", "Worst-case effective sample 115.7 (102 x 2 + 18 x 1).", "Visits of the 7 erroneous sessions not reported.", "112 (109 x 2 + 4 x 1)."),
     ("10", "Boundary gap estimated only with the proportional-odds model and fixed out-of-fold predictions.", "Shared slope could build in the gap; fixed predictions omit refit variability.", "Added separate binary models per boundary, refit-in-bootstrap check, per-item CIs, heterogeneity test and pooled-accuracy comparison; gap unchanged (0.132; refit 0.128)."),
     ("11", "Exploratory target channel for items 003, 006 and 010 differed from the primary feature.", "Inconsistent target definition across analyses.", "Target channel = primary feature for every item (pooled target OR 2.55, non-target OR 1.18)."),
+    ("12", "No analysis of the total score, of possible repeat assessments in training data, or of rater disagreement.", "Added on 23 December 2026, after the main results were known, to address foreseeable objections.", "Sections S4 to S6. In a first version, look-alikes were selected with the tested item included, which lets its own score influence the selection (gap 0.163 for k = 10); the final version uses the other 26 items and adds a random-removal control (gap 0.150). A first rater simulation assumed equal error at both boundaries only; unequal error was added and changed the conclusion from 'disagreement does not produce the gap' to 'only if concentrated between scores 1 and 2'."),
 ]
 table(["#", "Earlier version", "Reason for change", "Final version"], changes, 8)
 doc.add_paragraph("Changes 3 and 5-11 followed internal adversarial reviews conducted with an AI assistant. Superseded scripts and outputs are archived with the code.")
@@ -89,7 +89,42 @@ table(["Score", "Tail cases (pred. < 0.10)", "Mean predicted", "Observed", "Disc
        ("2", "2,965", "0.009", "0.009 (28)", "28 / 1,667 (1.7%)", "0.52")], 8)
 doc.add_paragraph("Excess discordance at score 1 (rate at 1 minus rate at 0 and 2): 0.023 (worst-case 95% CI 0.010 to 0.036); calibration null mean 0.012 (95% range 0.003 to 0.022), p = 0.011. Because tail calibration for score 1 was accurate, the excess arises mainly from fewer discordant scores of 0 than predicted. Discordant scores of 1 were spread over 20 items, most often thumb adduction (7), wrist circumduction (5) and cylinder grasp (5).")
 
-doc.add_heading("S4. Literature search for the novelty statement", 1)
+doc.add_heading("S4. Total score and movement detection", 1)
+doc.add_paragraph("Source: results/v7_total_summary.txt (script 24_v7_objections.py, part total). R2 = squared Pearson correlation over 222 assessments; worst-case 95% CI from 5,000 bootstrap resamples of 112 assessments. For the model totals, constant signals counted as 0 and short signals as the item mean.")
+def lines(part):
+    return (res / f"v7_{part}_summary.txt").read_text(encoding="utf-8").splitlines()
+import re
+rows = []
+for l in lines("total"):
+    g = re.match(r"\[total\] (.+): R2 = ([\d.]+) \[([\d.]+), ([\d.]+)\]$", l)
+    if g: rows.append([g[1][0].upper() + g[1][1:], g[2], f"{g[3]} to {g[4]}"])
+g = re.search(r"n = (\d+), total median (\d+), range ([\d-]+) .*R2 = ([\d.]+) \[([\d.]+), ([\d.]+)\]", "\n".join(lines("total")))
+rows.append([f"Expected score of the ordinal model vs true total, only assessments with movement in all 27 items (n = {g[1]}; totals {g[3]}, median {g[2]})", g[4], f"{g[5]} to {g[6]}"])
+assert len(rows) == 5; table(["Comparison", "R2", "Worst-case 95% CI"], rows, 8)
+g = re.search(r"RMSE ([\d.]+) points, largest error ([\d.]+)", "\n".join(lines("total")))
+doc.add_paragraph(f"A linear rule based on the movement count alone had a root mean squared error of {g[1]} points (of 54) and a largest error of {g[2]} points. The sensor-derived movement probability is continuous and may itself carry some information on severity.")
+
+doc.add_heading("S5. Removal of look-alike assessments", 1)
+doc.add_paragraph("Source: results/v7_leak_summary.txt (part leak). Leave-one-out binary models. Look-alikes: the union of the k nearest neighbours by scores and the k nearest neighbours by standardised kinematic features, both computed on the 26 items other than the one tested. Control: removal of the same number of random training cases with the same scores (mean of three draws). Removing training cases of the same score as the test case lowers the leave-one-out AUC in itself, which is why the control is matched on score. The true second assessment of a patient cannot be identified, so its removal is likely but not guaranteed.")
+sz = dict(re.findall(r"k=(\d+): ([\d.]+)", lines("leak")[0])); rows = []
+for l in lines("leak")[1:]:
+    g = re.match(r"\[leak\] (\w+?)(\d*) *: median AUC 0v1 ([\d.]+), 1v2 ([\d.]+); median gap ([\d.]+) \[([\d.]+), ([\d.]+)\]; 1v2 lower in (\d+/27)", l)
+    rows.append([{"loo": "None (leave-one-out)", "like": f"Look-alikes, k = {g[2]}", "rand": f"Random control for k = {g[2]}"}[g[1]], sz.get(g[2], "0"), g[3], g[4], f"{g[5]} ({g[6]} to {g[7]})", g[8]])
+assert len(rows) == 7; table(["Removed from training", "Mean number removed", "Median AUC 0v1", "Median AUC 1v2", "Median gap (worst-case 95% CI)", "1v2 lower"], rows, 8)
+
+doc.add_heading("S6. Simulation of rater disagreement", 1)
+doc.add_paragraph("Source: results/v7_rater_ceiling.csv (part rater). A latent level L with unit variance is scored by two raters who apply two thresholds with normal error; the label is the ceiling of the mean. Thresholds are solved so that labels have the item's observed distribution, and the error so that the raters agree as often as reported for that item by Wiesner et al. (2024; Table 4; 50 patients, one physiotherapist and one physician rating videos). Agreement depends on the score distribution, which differs between the studies; weighted kappa was therefore used as an alternative target (linear weights were assumed, because the source does not state them). Other studies cited there report higher item agreement (88% to 100% in one of them), which would leave less room for disagreement. Observed for the same 26 items: median AUC 0.983 (0v1) and 0.845 (1v2).")
+RC = pd.read_csv(res / "v7_rater_ceiling.csv"); rows = []
+for lat, q in RC.groupby("latent", sort=False):
+    for nm, lab in [("equal", "Equal error, agreement"), ("double", "Error twice as large at 1/2, agreement"), ("equal_kappa", "Equal error, weighted kappa")]:
+        rows.append([lat, lab, f"{q[nm+'_01'].median():.3f}", f"{q[nm+'_12'].median():.3f}", f"{(q[nm+'_01']-q[nm+'_12']).median():.3f}", f"{(q.cv_1v2 < q[nm+'_12']).sum()}/26", f"{(q.cv_1v2_hi < q[nm+'_12']).sum()}/26"])
+table(["Latent distribution", "Error and matching target", "Ideal sensor 0v1", "Ideal sensor 1v2", "Median gap", "Observed 1v2 below ideal", "Whole 95% CI below ideal"], rows, 8)
+doc.add_paragraph("For shoulder external rotation (003), the published agreement (44%) could not be reached exactly; all other items were matched within 0.02. The table below gives the agreement that would remain if raters never disagreed between 0 and 1, and disagreed between 1 and 2 often enough for an ideal sensor to have only the observed 1-versus-2 AUC.")
+rows = [[lat, f"{q.need_agree.median():.0%}", f"{q.need_agree_moved.median():.0%}", f"{(q.need_agree >= q.target_agree).sum()}/26"] for lat, q in RC.groupby("latent", sort=False)]
+table(["Latent distribution", "Overall agreement needed (median)", "Agreement needed among items labelled 1 or 2 (median)", "Items where the needed agreement is at least the published agreement"], rows, 8)
+doc.add_paragraph("Because the needed overall agreement is not lower than published agreement for most items, disagreement concentrated between scores 1 and 2 remains a possible explanation. Individual ratings are needed to test it.")
+
+doc.add_heading("S7. Literature and dataset searches", 1)
 doc.add_paragraph("Searches were run on 23-24 November 2026 in PubMed and with a general web search engine.")
 q = [("PubMed", "wearable sensors Fugl-Meyer automated assessment stroke machine learning"),
      ("PubMed", "Fugl-Meyer automatic scoring sensor stroke upper limb"),
@@ -106,7 +141,8 @@ doc.add_paragraph("Closest prior work: Formstone et al. (2021) reported per-clas
                   "Zhou et al. (2025) analysed the same cohort with per-item accuracy and noted ambiguous 0/1 and 1/2 boundaries. "
                   "No study analysed the adjacent boundaries separately with calibrated ordinal models and dependence-robust inference.")
 
-doc.add_heading("S5. Code and reproducibility", 1)
+doc.add_paragraph("Dataset search (23 December 2026): the web, Zenodo, figshare and PubMed were searched for openly accessible datasets with both item-level FMA-UE scores and movement-sensor signals, for external validation. None was found; candidates had only total or subscale scores, no stated item scores, or restricted access. The search was not systematic.")
+doc.add_heading("S8. Code and reproducibility", 1)
 table(["Script", "Purpose"], [
     ("02_extract_features.py", "Feature extraction from raw signals (features_v1.csv)"),
     ("14_v3.py", "Supporting analysis 1 (same-task posture pairs), worst-case n_eff = 112"),
@@ -114,16 +150,12 @@ table(["Script", "Purpose"], [
     ("20_tripod_support.py", "Missing feature values; per-item AUC CIs"),
     ("21_tripod_checklist.py", "TRIPOD+AI checklist (Additional file 2)"),
     ("22_v6.py", "Separate binary models, refit-in-bootstrap, pooled accuracy, heterogeneity, wrist change in degrees, determinants (supporting analysis 2)"),
+    ("24_v7_objections.py", "Total score and movement detection, look-alike removal, rater-disagreement simulation (S4-S6)"),
+    ("24a_v7_pilot.py", "Pilot of the S4-S6 analyses (superseded; see S2, change 12)"),
     ("17_figures_v4.py", "Figures 1-4 (v4 layout, superseded)"), ("23_figures_v5.py", "Figures 1-4 (final)"),
     ("18_build_manuscript.py", "Manuscript assembly with numbered references"),
     ("01, 03-13, 15", "Superseded exploratory versions (see S2)")], 8)
 out = sub / "Additional_file_1.docx"
 doc.save(out); print("saved", out)
-
-fdir = sub / "figures"; fdir.mkdir(exist_ok=True)
-for n, f in [(1, "Figure1_flow_sensors"), (2, "Figure2_boundary_auc"), (3, "Figure3_posture_pairs"), (4, "Figure4_determinants")]:
-    for ext in ["pdf", "png"]:
-        shutil.copy(figs / f"{f}.{ext}", fdir / f"Fig{n}.{ext}")
-print("figures copied to", fdir)
 
 

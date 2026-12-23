@@ -2,7 +2,7 @@
 
 Usage: python -I 23_figures_v5.py <results dir> <figures out dir>
 Inputs: features_v1.csv, v5_A_metrics.csv, v5_A_pairs.csv, v5_B_item_auc.csv, v5_B_item_auc_ci.csv,
-        v6_H3_or.csv, v5_summary.txt, v6_summary.txt
+        v6_H3_or.csv, v5_summary.txt, v6_summary.txt, v7_total_by_assessment.csv, v7_total_summary.txt
 Style: Arial, Okabe-Ito colour-blind-safe palette, width <= 170 mm (JNER), 300 dpi PNG + vector PDF.
 """
 import re
@@ -148,9 +148,9 @@ I = pd.read_csv(res / "v5_B_item_auc.csv")
 CI = pd.read_csv(res / "v5_B_item_auc_ci.csv").set_index("item")
 I = I.join(CI[["cv_1v2_lo", "cv_1v2_hi"]], on="item").sort_values("cv_1v2", ascending=True).reset_index(drop=True)
 
-fig = plt.figure(figsize=(160 * MM, 132 * MM))
-gs = fig.add_gridspec(2, 2, width_ratios=[1.4, 1], height_ratios=[1, 1], wspace=0.16, hspace=0.42,
-                      left=0.27, right=0.985, top=0.9, bottom=0.075)
+fig = plt.figure(figsize=(160 * MM, 172 * MM))
+gs = fig.add_gridspec(3, 2, width_ratios=[1.4, 1], height_ratios=[1, 0.85, 1.15], wspace=0.22, hspace=0.5,
+                      left=0.27, right=0.985, top=0.92, bottom=0.06)
 ax = fig.add_subplot(gs[:, 0]); y = np.arange(len(I))
 for k in y[::2]:
     ax.axhspan(k - 0.5, k + 0.5, color=ROW, lw=0, zorder=0)
@@ -178,7 +178,7 @@ tag(ax, "a", x=-0.56, y=1.0)
 # b: median gap across analyses (worst-case CIs)
 G = [("Ordinal model", *grab(s5, r"CV ordinal: median gap \+([\d.]+), cluster bootstrap m=112 95% CI \[\+([\d.]+), \+([\d.]+)\]")),
      ("Binary models", grab(s6, r"gap median ([\d.]+);")[0], *grab(s6, r"m=112: gap 95% CI \[([\d.]+), ([\d.]+)\]")),
-     ("Binary, refitted\nin bootstrap", *grab(s6, r"refit-in-bootstrap.*?gap median ([\d.]+), 95% CI \[([\d.]+), ([\d.]+)\]")),
+     ("Binary, refitted", *grab(s6, r"refit-in-bootstrap.*?gap median ([\d.]+), 95% CI \[([\d.]+), ([\d.]+)\]")),
      ("Single feature,\nno fitting", *grab(s5, r"single feature: median gap \+([\d.]+), cluster bootstrap m=112 95% CI \[\+([\d.]+), \+([\d.]+)\]"))]
 bx2 = fig.add_subplot(gs[0, 1]); yy = np.arange(len(G))[::-1]
 for yv, (lab, est, lo, hi) in zip(yy, G):
@@ -206,6 +206,17 @@ cx2.set_xlim(0, 100); cx2.set_ylim(-0.4, len(bars) - 0.15); cx2.set_xlabel("Item
 cx2.set_title(f"Pooled accuracy\nmodel recall: {acc[1]:.2f} (0), {acc[2]:.2f} (1), {acc[3]:.2f} (2)",
               fontsize=6.6, loc="left", pad=3)
 tag(cx2, "c", x=-0.03, y=1.03)
+
+# d: total score vs number of items with any movement
+TB = pd.read_csv(res / "v7_total_by_assessment.csv"); r2d = grab((res / "v7_total_summary.txt").read_text(encoding="utf-8"), r"any movement vs true total: R2 = ([\d.]+) \[([\d.]+), ([\d.]+)\]")
+dx = fig.add_subplot(gs[2, 1]); jit = np.random.default_rng(4).uniform(-0.3, 0.3, len(TB)); fu = (TB.moved == 27).values
+dx.scatter(TB.moved[~fu] + jit[~fu], TB.total[~fu], s=7, color="#7F7F7F", alpha=0.6, lw=0)
+dx.scatter(TB.moved[fu] + jit[fu], TB.total[fu], s=7, color=B12, alpha=0.6, lw=0)
+dx.set_xlim(-1, 28.5); dx.set_ylim(-1, 56); dx.set_xticks([0, 9, 18, 27]); dx.set_yticks([0, 18, 36, 54])
+dx.set_xlabel("Items with any movement (of 27)"); dx.set_ylabel("Total score (of 54)")
+dx.text(0.3, 53, f"movement in all 27 items (n = {fu.sum()}):\ntotals {TB.total[fu].min():.0f}–{TB.total[fu].max():.0f}", color=B12, fontsize=6.1, va="top", linespacing=1.3)
+dx.set_title(f"Total score from movement count alone\nR² = {r2d[0]:.2f} (worst-case 95% CI {r2d[1]:.2f}–{r2d[2]:.2f})", fontsize=6.6, loc="left", pad=3)
+tag(dx, "d", x=-0.03, y=1.03)
 save(fig, "Fig2")
 
 # =====================================================================  Figure 3
