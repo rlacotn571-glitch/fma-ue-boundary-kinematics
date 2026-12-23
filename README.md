@@ -4,7 +4,7 @@ Analysis code and aggregate results for the manuscript:
 
 > Kim C. Wearable kinematics detect whether, more than how fully, Fugl-Meyer upper-extremity movements are performed: an item-level analysis of 222 assessments in subacute stroke. *Submitted to Journal of NeuroEngineering and Rehabilitation.* [Update with the published citation.]
 
-Archived code: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24529511.svg)](https://doi.org/10.5281/zenodo.24529511) (version 1.0.1; all versions: https://doi.org/10.5281/zenodo.24488629)
+Archived code: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24488629.svg)](https://doi.org/10.5281/zenodo.24488629) (this DOI always resolves to the latest version)
 
 The study is a secondary analysis of the public REHAB dataset (Lv et al., Sci Data 2026;13:1136, https://doi.org/10.1038/s41597-026-07802-2). For each of 27 FMA-UE items it measures how well wearable kinematics separate the two score boundaries, 0 versus 1 (whether a movement occurs) and 1 versus 2 (whether it is complete).
 
@@ -47,11 +47,14 @@ Replace `<REHAB>` with the extracted `REHAB` folder and run from the repository 
 | 3. Primary analysis (ordinal model, calibration, discordance) | `python -I analysis/16_v4.py results` | `v5_summary.txt`, `v5_B_*`, `v5_H3*` |
 | 4. Missing data and per-item AUC CIs | `python -I analysis/20_tripod_support.py results` | `v5_B_item_auc_ci.csv` |
 | 5. Binary models, refit bootstrap, pooled accuracy, heterogeneity, determinants | `python -I analysis/22_v6.py results` | `v6_*` files |
-| 6. Figures | `python -I analysis/23_figures_v5.py results figures` | Figures 1-4 |
+| 6. Total score, look-alike removal, rater disagreement | `python -I analysis/24_v7_objections.py results total` (then `leak`, then `rater`) | `v7_*` files |
+| 7. Figures | `python -I analysis/23_figures_v5.py results figures` | Figures 1-4 |
 
-Steps 2-5 take a few minutes each on a laptop. Scripts 19, 21 and 18 build the manuscript's additional files and manuscript document; script 18 needs the manuscript source, which is not part of this repository.
+Steps 2-6 take a few minutes each on a laptop. Scripts 19, 21 and 18 build the manuscript's additional files and manuscript document; script 18 needs the manuscript source, which is not part of this repository.
 
-Scripts 00-13 and 15 are superseded exploratory versions kept for transparency. The changes between versions and their reasons are listed in Additional file 1 of the manuscript.
+If your user folder contains non-ASCII characters, set the environment variable `JOBLIB_TEMP_FOLDER` to an ASCII path before step 6.
+
+Scripts 00-13, 15, 17 and 24a are superseded exploratory versions kept for transparency. The changes between versions and their reasons are listed in Additional file 1 of the manuscript.
 
 ## Use of generative AI
 
