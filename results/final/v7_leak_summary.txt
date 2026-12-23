@@ -1,0 +1,8 @@
+[leak] mean number of look-alikes removed per test assessment: k=5: 9.4, k=10: 18.0, k=20: 33.7
+[leak] loo    : median AUC 0v1 0.987, 1v2 0.848; median gap 0.136 [0.091, 0.162]; 1v2 lower in 25/27
+[leak] like5  : median AUC 0v1 0.987, 1v2 0.836; median gap 0.141 [0.102, 0.176]; 1v2 lower in 25/27
+[leak] rand5  : median AUC 0v1 0.986, 1v2 0.837; median gap 0.153 [0.100, 0.172]; 1v2 lower in 25/27
+[leak] like10 : median AUC 0v1 0.983, 1v2 0.826; median gap 0.150 [0.112, 0.192]; 1v2 lower in 25/27
+[leak] rand10 : median AUC 0v1 0.984, 1v2 0.822; median gap 0.152 [0.109, 0.188]; 1v2 lower in 25/27
+[leak] like20 : median AUC 0v1 0.976, 1v2 0.794; median gap 0.175 [0.129, 0.219]; 1v2 lower in 25/27
+[leak] rand20 : median AUC 0v1 0.980, 1v2 0.799; median gap 0.177 [0.128, 0.215]; 1v2 lower in 25/27

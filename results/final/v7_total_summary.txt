@@ -1,0 +1,6 @@
+[total] observed count of items with any movement vs true total: R2 = 0.912 [0.886, 0.935]
+[total] sensor-derived movement only (sum of 1-p0) vs true total: R2 = 0.928 [0.909, 0.946]
+[total] full ordinal model (expected score) vs true total: R2 = 0.971 [0.960, 0.979]
+[total] count of moved items vs count of items scored 2 (no part-whole overlap): R2 = 0.648 [0.555, 0.733]
+[total] linear rule total = -3.29 + 1.73 x count; RMSE 5.44 points, largest error 16.4
+[total] movement in all 27 items: n = 58, total median 48, range 27-54 (IQR 42-53); movement count explains 0; model total vs true total R2 = 0.731 [0.486, 0.878] (resample 29)
